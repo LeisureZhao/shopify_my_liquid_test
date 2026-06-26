@@ -1,0 +1,373 @@
+{% doc %}
+  @prompt
+    创建一个表单，需要填写邮箱和用户名，包含一个提交按钮，提交后，页面跳转到一个url，url可以设置
+{% enddoc %}
+{% assign ai_gen_id = block.id | replace: '_', '' | downcase %}
+
+{% style %}
+  .ai-form-container-{{ ai_gen_id }} {
+    display: block;
+    width: {{ block.settings.desktop_width_percent }}%;
+    max-width: 100%;
+    padding: 40px;
+    background-color: {{ block.settings.background_color }};
+    border-radius: {{ block.settings.border_radius }}px;
+  }
+
+  .ai-form-content-{{ ai_gen_id }} {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .ai-form-heading-{{ ai_gen_id }} {
+    margin: 0 0 8px;
+    color: {{ block.settings.text_color }};
+    font-size: {{ block.settings.heading_size }}px;
+  }
+
+  .ai-form-description-{{ ai_gen_id }} {
+    margin: 0 0 16px;
+    color: {{ block.settings.text_color }};
+    font-size: {{ block.settings.description_size }}px;
+  }
+
+  .ai-form-field-{{ ai_gen_id }} {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .ai-form-label-{{ ai_gen_id }} {
+    font-size: 14px;
+    font-weight: 500;
+    color: {{ block.settings.text_color }};
+  }
+
+  .ai-form-input-{{ ai_gen_id }} {
+    padding: 12px 16px;
+    border: 1px solid {{ block.settings.input_border_color }};
+    border-radius: {{ block.settings.input_border_radius }}px;
+    background-color: {{ block.settings.input_background_color }};
+    color: {{ block.settings.input_text_color }};
+    font-size: 14px;
+  }
+
+  .ai-form-input-{{ ai_gen_id }}:focus {
+    outline: 2px solid {{ block.settings.input_focus_color }};
+    outline-offset: 2px;
+  }
+
+  .ai-form-button-{{ ai_gen_id }} {
+    padding: 14px 28px;
+    background-color: {{ block.settings.button_color }};
+    color: {{ block.settings.button_text_color }};
+    border: none;
+    border-radius: {{ block.settings.button_border_radius }}px;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+  }
+
+  .ai-form-button-{{ ai_gen_id }}:hover {
+    background-color: {{ block.settings.button_hover_color }};
+  }
+
+  @media screen and (max-width: 749px) {
+    .ai-form-container-{{ ai_gen_id }} {
+      width: 100%;
+      padding: 24px;
+    }
+  }
+{% endstyle %}
+
+<user-form-{{ ai_gen_id }}
+  class="ai-form-container-{{ ai_gen_id }}"
+  {{ block.shopify_attributes }}
+>
+  <div class="ai-form-content-{{ ai_gen_id }}">
+    {% if block.settings.heading != blank %}
+      <h2 class="ai-form-heading-{{ ai_gen_id }}">{{ block.settings.heading }}</h2>
+    {% endif %}
+
+    {% if block.settings.description != blank %}
+      <div class="ai-form-description-{{ ai_gen_id }}">{{ block.settings.description }}</div>
+    {% endif %}
+
+    <form
+      id="ai-user-form-{{ ai_gen_id }}"
+      method="post"
+      action="{{ block.settings.redirect_url }}"
+    >
+      <div class="ai-form-content-{{ ai_gen_id }}">
+        <div class="ai-form-field-{{ ai_gen_id }}">
+          <label
+            for="ai-form-username-{{ ai_gen_id }}"
+            class="ai-form-label-{{ ai_gen_id }}"
+          >
+            {{ block.settings.username_label }}
+          </label>
+          <input
+            type="text"
+            id="ai-form-username-{{ ai_gen_id }}"
+            name="username"
+            class="ai-form-input-{{ ai_gen_id }}"
+            placeholder="{{ block.settings.username_placeholder }}"
+            required
+          >
+        </div>
+
+        <div class="ai-form-field-{{ ai_gen_id }}">
+          <label
+            for="ai-form-email-{{ ai_gen_id }}"
+            class="ai-form-label-{{ ai_gen_id }}"
+          >
+            {{ block.settings.email_label }}
+          </label>
+          <input
+            type="email"
+            id="ai-form-email-{{ ai_gen_id }}"
+            name="email"
+            class="ai-form-input-{{ ai_gen_id }}"
+            placeholder="{{ block.settings.email_placeholder }}"
+            autocomplete="email"
+            required
+          >
+        </div>
+
+        <button
+          type="submit"
+          class="ai-form-button-{{ ai_gen_id }}"
+        >
+          {{ block.settings.button_text }}
+        </button>
+      </div>
+    </form>
+  </div>
+</user-form-{{ ai_gen_id }}>
+
+<script>
+  (function() {
+    class UserForm{{ ai_gen_id }} extends HTMLElement {
+      constructor() {
+        super();
+      }
+
+      connectedCallback() {
+        this.form = this.querySelector('#ai-user-form-{{ ai_gen_id }}');
+        if (this.form) {
+          this.form.addEventListener('submit', this.handleSubmit.bind(this));
+        }
+      }
+
+      handleSubmit(event) {
+        const usernameInput = this.form.querySelector('input[name="username"]');
+        const emailInput = this.form.querySelector('input[name="email"]');
+
+        if (!usernameInput.value.trim() || !emailInput.value.trim()) {
+          event.preventDefault();
+          alert('请填写所有必填字段');
+          return false;
+        }
+      }
+    }
+
+    customElements.define('user-form-{{ ai_gen_id }}', UserForm{{ ai_gen_id }});
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "用户信息表单",
+  "tag": null,
+  "settings": [
+    {
+      "type": "header",
+      "content": "内容"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "标题",
+      "default": "用户注册"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "description",
+      "label": "描述",
+      "default": "请填写您的信息"
+    },
+    {
+      "type": "range",
+      "id": "heading_size",
+      "label": "标题大小",
+      "min": 16,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 28
+    },
+    {
+      "type": "range",
+      "id": "description_size",
+      "label": "描述大小",
+      "min": 12,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "default": 14
+    },
+    {
+      "type": "header",
+      "content": "表单字段"
+    },
+    {
+      "type": "text",
+      "id": "username_label",
+      "label": "用户名标签",
+      "default": "用户名"
+    },
+    {
+      "type": "text",
+      "id": "username_placeholder",
+      "label": "用户名占位符",
+      "default": "请输入用户名"
+    },
+    {
+      "type": "text",
+      "id": "email_label",
+      "label": "邮箱标签",
+      "default": "邮箱"
+    },
+    {
+      "type": "text",
+      "id": "email_placeholder",
+      "label": "邮箱占位符",
+      "default": "请输入邮箱地址"
+    },
+    {
+      "type": "text",
+      "id": "button_text",
+      "label": "按钮文字",
+      "default": "提交"
+    },
+    {
+      "type": "url",
+      "id": "redirect_url",
+      "label": "提交后跳转链接"
+    },
+    {
+      "type": "header",
+      "content": "样式"
+    },
+    {
+      "type": "range",
+      "id": "desktop_width_percent",
+      "label": "桌面宽度",
+      "min": 50,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "default": 100
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "背景颜色",
+      "default": "#f9f9f9"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "文字颜色",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "border_radius",
+      "label": "边框圆角",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "default": 8
+    },
+    {
+      "type": "header",
+      "content": "输入框样式"
+    },
+    {
+      "type": "color",
+      "id": "input_background_color",
+      "label": "背景颜色",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "input_text_color",
+      "label": "文字颜色",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "input_border_color",
+      "label": "边框颜色",
+      "default": "#cccccc"
+    },
+    {
+      "type": "color",
+      "id": "input_focus_color",
+      "label": "聚焦颜色",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "input_border_radius",
+      "label": "边框圆角",
+      "min": 0,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "default": 4
+    },
+    {
+      "type": "header",
+      "content": "按钮样式"
+    },
+    {
+      "type": "color",
+      "id": "button_color",
+      "label": "背景颜色",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "button_text_color",
+      "label": "文字颜色",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "button_hover_color",
+      "label": "悬停背景颜色",
+      "default": "#333333"
+    },
+    {
+      "type": "range",
+      "id": "button_border_radius",
+      "label": "边框圆角",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "default": 4
+    }
+  ],
+  "presets": [
+    {
+      "name": "用户信息表单"
+    }
+  ]
+}
+{% endschema %}

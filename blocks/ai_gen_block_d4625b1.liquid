@@ -1,0 +1,402 @@
+{% doc %}
+  @prompt
+    创建一个表单，需要填写邮箱和用户名，包含一个提交按钮，提交后，确定表单，跳转到一个url，url可以设置
+{% enddoc %}
+{% assign ai_gen_id = block.id | replace: '_', '' | downcase %}
+
+{% style %}
+  .ai-form-container-{{ ai_gen_id }} {
+    display: block;
+    width: {{ block.settings.desktop_width_percent }}%;
+    max-width: 100%;
+    padding: 40px;
+    background-color: {{ block.settings.background_color }};
+    border-radius: {{ block.settings.border_radius }}px;
+  }
+
+  .ai-form-content-{{ ai_gen_id }} {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .ai-form-heading-{{ ai_gen_id }} {
+    margin: 0;
+    font-size: {{ block.settings.heading_size }}px;
+    color: {{ block.settings.text_color }};
+  }
+
+  .ai-form-field-{{ ai_gen_id }} {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .ai-form-label-{{ ai_gen_id }} {
+    font-size: 14px;
+    color: {{ block.settings.text_color }};
+    font-weight: 500;
+  }
+
+  .ai-form-input-{{ ai_gen_id }} {
+    padding: 12px 16px;
+    border: 1px solid {{ block.settings.input_border_color }};
+    border-radius: {{ block.settings.input_border_radius }}px;
+    background-color: {{ block.settings.input_background_color }};
+    color: {{ block.settings.input_text_color }};
+    font-size: 14px;
+  }
+
+  .ai-form-input-{{ ai_gen_id }}:focus {
+    outline: 2px solid {{ block.settings.input_focus_color }};
+    outline-offset: 2px;
+  }
+
+  .ai-form-button-{{ ai_gen_id }} {
+    padding: 14px 28px;
+    background-color: {{ block.settings.button_color }};
+    color: {{ block.settings.button_text_color }};
+    border: none;
+    border-radius: {{ block.settings.button_border_radius }}px;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+  }
+
+  .ai-form-button-{{ ai_gen_id }}:hover {
+    background-color: {{ block.settings.button_hover_color }};
+  }
+
+  .ai-form-success-{{ ai_gen_id }} {
+    padding: 12px 16px;
+    background-color: {{ block.settings.success_background_color }};
+    color: {{ block.settings.success_text_color }};
+    border-radius: {{ block.settings.input_border_radius }}px;
+    font-size: 14px;
+  }
+
+  .ai-form-error-{{ ai_gen_id }} {
+    color: {{ block.settings.error_color }};
+    font-size: 14px;
+    margin-top: 4px;
+  }
+{% endstyle %}
+
+<user-form-{{ ai_gen_id }} class="ai-form-container-{{ ai_gen_id }}" {{ block.shopify_attributes }}>
+  {%- form 'contact' -%}
+    <div class="ai-form-content-{{ ai_gen_id }}">
+      {%- if block.settings.heading != blank -%}
+        <h2 class="ai-form-heading-{{ ai_gen_id }}">{{ block.settings.heading }}</h2>
+      {%- endif -%}
+
+      <div class="ai-form-field-{{ ai_gen_id }}">
+        <label for="ai-form-name-{{ ai_gen_id }}" class="ai-form-label-{{ ai_gen_id }}">
+          {{ block.settings.name_label }}
+        </label>
+        <input
+          type="text"
+          id="ai-form-name-{{ ai_gen_id }}"
+          name="contact[name]"
+          class="ai-form-input-{{ ai_gen_id }}"
+          value="{{ form.name }}"
+          placeholder="{{ block.settings.name_placeholder }}"
+          required
+          {% if form.errors %}
+            aria-invalid="true"
+          {% endif %}
+        >
+        {%- if form.errors.name -%}
+          <div class="ai-form-error-{{ ai_gen_id }}">
+            {{ form.errors.messages.name }}
+          </div>
+        {%- endif -%}
+      </div>
+
+      <div class="ai-form-field-{{ ai_gen_id }}">
+        <label for="ai-form-email-{{ ai_gen_id }}" class="ai-form-label-{{ ai_gen_id }}">
+          {{ block.settings.email_label }}
+        </label>
+        <input
+          type="email"
+          id="ai-form-email-{{ ai_gen_id }}"
+          name="contact[email]"
+          class="ai-form-input-{{ ai_gen_id }}"
+          value="{{ form.email }}"
+          placeholder="{{ block.settings.email_placeholder }}"
+          autocomplete="email"
+          autocorrect="off"
+          autocapitalize="off"
+          required
+          {% if form.errors %}
+            aria-invalid="true"
+          {% endif %}
+        >
+        {%- if form.errors.email -%}
+          <div class="ai-form-error-{{ ai_gen_id }}">
+            {{ form.errors.messages.email }}
+          </div>
+        {%- endif -%}
+      </div>
+
+      {%- if form.posted_successfully? -%}
+        <div class="ai-form-success-{{ ai_gen_id }}">
+          {{ block.settings.success_message }}
+        </div>
+      {%- endif -%}
+
+      <button type="submit" class="ai-form-button-{{ ai_gen_id }}">
+        {{ block.settings.button_text }}
+      </button>
+    </div>
+  {%- endform -%}
+</user-form-{{ ai_gen_id }}>
+
+<script>
+  (function() {
+    class UserForm{{ ai_gen_id }} extends HTMLElement {
+      constructor() {
+        super();
+      }
+
+      connectedCallback() {
+        const form = this.querySelector('form');
+        const redirectUrl = '{{ block.settings.redirect_url }}';
+        
+        if (form && redirectUrl) {
+          form.addEventListener('submit', function(event) {
+            const formData = new FormData(form);
+            const isValid = form.checkValidity();
+            
+            if (isValid) {
+              event.preventDefault();
+              
+              fetch(form.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                  'Accept': 'application/json'
+                }
+              })
+              .then(function(response) {
+                if (response.ok) {
+                  window.location.href = redirectUrl;
+                } else {
+                  form.submit();
+                }
+              })
+              .catch(function() {
+                form.submit();
+              });
+            }
+          });
+        }
+      }
+    }
+
+    customElements.define('user-form-{{ ai_gen_id }}', UserForm{{ ai_gen_id }});
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "用户信息表单",
+  "tag": null,
+  "settings": [
+    {
+      "type": "header",
+      "content": "表单内容"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "标题",
+      "default": "联系我们"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "name_label",
+      "label": "用户名标签",
+      "default": "用户名"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "name_placeholder",
+      "label": "用户名占位符",
+      "default": "请输入您的用户名"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "email_label",
+      "label": "邮箱标签",
+      "default": "邮箱"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "email_placeholder",
+      "label": "邮箱占位符",
+      "default": "请输入您的邮箱"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "button_text",
+      "label": "按钮文字",
+      "default": "提交"
+    },
+    {
+      "type": "url",
+      "id": "redirect_url",
+      "label": "提交后跳转链接"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "success_message",
+      "label": "成功提示信息",
+      "default": "感谢您的提交！"
+    },
+    {
+      "type": "header",
+      "content": "样式设置"
+    },
+    {
+      "type": "range",
+      "id": "desktop_width_percent",
+      "label": "桌面宽度",
+      "min": 50,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "default": 100
+    },
+    {
+      "type": "range",
+      "id": "heading_size",
+      "label": "标题大小",
+      "min": 16,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 32
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "背景颜色",
+      "default": "#f9f9f9"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "文字颜色",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "border_radius",
+      "label": "表单圆角",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "default": 8
+    },
+    {
+      "type": "header",
+      "content": "输入框样式"
+    },
+    {
+      "type": "color",
+      "id": "input_background_color",
+      "label": "背景颜色",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "input_text_color",
+      "label": "文字颜色",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "input_border_color",
+      "label": "边框颜色",
+      "default": "#cccccc"
+    },
+    {
+      "type": "color",
+      "id": "input_focus_color",
+      "label": "聚焦颜色",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "input_border_radius",
+      "label": "圆角",
+      "min": 0,
+      "max": 20,
+      "step": 2,
+      "unit": "px",
+      "default": 4
+    },
+    {
+      "type": "header",
+      "content": "按钮样式"
+    },
+    {
+      "type": "color",
+      "id": "button_color",
+      "label": "背景颜色",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "button_text_color",
+      "label": "文字颜色",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "button_hover_color",
+      "label": "悬停背景颜色",
+      "default": "#333333"
+    },
+    {
+      "type": "range",
+      "id": "button_border_radius",
+      "label": "圆角",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "default": 4
+    },
+    {
+      "type": "header",
+      "content": "消息样式"
+    },
+    {
+      "type": "color",
+      "id": "success_background_color",
+      "label": "成功背景颜色",
+      "default": "#d4edda"
+    },
+    {
+      "type": "color",
+      "id": "success_text_color",
+      "label": "成功文字颜色",
+      "default": "#155724"
+    },
+    {
+      "type": "color",
+      "id": "error_color",
+      "label": "错误文字颜色",
+      "default": "#dc3545"
+    }
+  ],
+  "presets": [
+    {
+      "name": "用户信息表单"
+    }
+  ]
+}
+{% endschema %}
